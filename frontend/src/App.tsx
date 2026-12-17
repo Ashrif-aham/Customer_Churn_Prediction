@@ -447,7 +447,7 @@ function App() {
                         {activeRisk && <small>{riskPercent(activeRisk.value)}% of total</small>}
                       </div>
                     </div>
-                    <p className="risk-hint">Select a risk segment to explore it.</p>
+                    
                   </section>
 
                   <section className="panel risk-chart-card">
