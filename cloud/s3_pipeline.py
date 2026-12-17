@@ -2,10 +2,8 @@ import json
 from datetime import datetime, timezone
 from io import BytesIO
 from uuid import uuid4
-
 import boto3
 import pandas as pd
-
 from src.predict import predict_churn
 
 

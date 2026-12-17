@@ -6,10 +6,8 @@ import logging
 from uuid import uuid4
 from botocore.exceptions import BotoCoreError, ClientError
 import pandas as pd
-
 from fastapi import FastAPI, HTTPException, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
-
 from src.predict import predict_churn
 
 
