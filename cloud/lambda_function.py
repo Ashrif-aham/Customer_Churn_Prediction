@@ -7,7 +7,6 @@ from collections import Counter
 from datetime import datetime, timezone
 from urllib.parse import unquote_plus
 from uuid import uuid4
-
 from portable_predict import predict_row
 
 
