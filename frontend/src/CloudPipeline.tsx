@@ -181,7 +181,7 @@ export default function CloudPipeline() {
           <input
             type="file"
             accept=".csv"
-            hidden
+            className="upload-input"
             disabled={uploading}
             onChange={event =>
               setFile(event.target.files?.[0] || null)

@@ -154,7 +154,9 @@ export default function BusinessAnalytics() {
             <Bar
               dataKey="ChurnRate"
               name="Churn Rate (%)"
-              radius={[0, 6, 6, 0]}
+              radius={[0, 12, 12, 0]}
+              barSize={44}
+              animationDuration={700}
             >
 
               {chartData.map(item => (

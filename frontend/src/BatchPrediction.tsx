@@ -179,16 +179,16 @@ export default function BatchPrediction() {
 
           <Upload size={36} color="#2563eb" />
 
-          <strong>Drag and drop your CSV file here</strong>
+          <strong>Choose CSV file</strong>
 
-          <span>Or click to browse files</span>
+          <span>Click to browse or drag and drop</span>
 
           <small>CSV files only · Maximum 5 MB</small>
 
           <input
             type="file"
             accept=".csv"
-            hidden
+            className="upload-input"
             onChange={event =>
               selectFile(event.target.files?.[0])
             }
@@ -276,6 +276,7 @@ export default function BatchPrediction() {
               <div className="search-box">
                 <Search size={18} />
                 <input
+                  aria-label="Search customer records"
                   placeholder="Search customer records..."
                   value={search}
                   onChange={event => {
@@ -286,17 +287,23 @@ export default function BatchPrediction() {
               </div>
 
               <select
+                aria-label="Filter by risk level"
                 value={riskFilter}
                 onChange={event => {
                   setRiskFilter(event.target.value);
                   setPage(0);
                 }}
               >
-                <option>All</option>
+                <option value="All">All risk levels</option>
                 <option>High Risk</option>
                 <option>Medium Risk</option>
                 <option>Low Risk</option>
               </select>
+              <button type="button" className="subtle-button" onClick={() => {
+                setSearch("");
+                setRiskFilter("All");
+                setPage(0);
+              }}>Reset filters</button>
 
             </div>
 

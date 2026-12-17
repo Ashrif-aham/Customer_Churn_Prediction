@@ -13,25 +13,25 @@ interface PredictionResult {
 }
 
 const initialCustomer: Customer = {
-  gender: "Female",
-  SeniorCitizen: 1,
-  Partner: "No",
-  Dependents: "No",
-  tenure: 8,
-  PhoneService: "Yes",
-  MultipleLines: "Yes",
-  InternetService: "Fiber optic",
-  OnlineSecurity: "No",
-  OnlineBackup: "No",
-  DeviceProtection: "No",
-  TechSupport: "Yes",
-  StreamingTV: "Yes",
-  StreamingMovies: "Yes",
-  Contract: "Month-to-month",
-  PaperlessBilling: "Yes",
-  PaymentMethod: "Credit card (automatic)",
-  MonthlyCharges: 100.15,
-  TotalCharges: 908.55
+  gender: "",
+  SeniorCitizen: "",
+  Partner: "",
+  Dependents: "",
+  tenure: "",
+  PhoneService: "",
+  MultipleLines: "",
+  InternetService: "",
+  OnlineSecurity: "",
+  OnlineBackup: "",
+  DeviceProtection: "",
+  TechSupport: "",
+  StreamingTV: "",
+  StreamingMovies: "",
+  Contract: "",
+  PaperlessBilling: "",
+  PaymentMethod: "",
+  MonthlyCharges: "",
+  TotalCharges: ""
 };
 
 const yesNo = ["Yes", "No"];
@@ -144,16 +144,19 @@ export default function Prediction() {
                 {field.options ? (
                   <select
                     id={field.name}
+                    required
+                    disabled={loading}
                     value={customer[field.name]}
                     onChange={event =>
                       updateField(
                         field.name,
-                        field.name === "SeniorCitizen"
+                        field.name === "SeniorCitizen" && event.target.value !== ""
                           ? Number(event.target.value)
                           : event.target.value
                       )
                     }
                   >
+                    <option value="" disabled>Select {field.label.toLowerCase()}</option>
                     {field.options.map(option => (
                       <option key={option}>{option}</option>
                     ))}
@@ -165,9 +168,11 @@ export default function Prediction() {
                     min="0"
                     step={field.name === "tenure" ? "1" : "0.01"}
                     required
+                    disabled={loading}
+                    placeholder={"Enter " + field.label.toLowerCase()}
                     value={customer[field.name]}
                     onChange={event =>
-                      updateField(field.name, Number(event.target.value))
+                      updateField(field.name, event.target.value === "" ? "" : Number(event.target.value))
                     }
                   />
                 )}
@@ -188,6 +193,7 @@ export default function Prediction() {
           <button
             type="button"
             className="reset-button"
+            disabled={loading}
             onClick={() => {
               setCustomer({ ...initialCustomer });
               setResult(null);

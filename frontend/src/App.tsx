@@ -10,7 +10,9 @@ import {
   AlertTriangle,
   ShieldCheck,
   BarChart3,
-  RefreshCw
+  RefreshCw,
+  Menu,
+  PanelLeftClose,
 } from "lucide-react";
 
 import {
@@ -52,6 +54,27 @@ function App() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [models, setModels] = useState<ModelMetric[]>([]);
   const [page, setPage] = useState("Overview");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [selectedRisk, setSelectedRisk] = useState<string | null>(null);
+  const [hoverRisk, setHoverRisk] = useState<string | null>(null);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  function changePage(nextPage: string) {
+  setSelectedRisk(null);
+  setHoverRisk(null);
+  setPage(nextPage);
+  setSidebarOpen(false);
+}
+
+  function refreshPage() {
+    setSelectedRisk(null);
+    setHoverRisk(null);
+    if (page === "Overview" || page === "Models") {
+      void loadData();
+    } else {
+      setRefreshKey(key => key + 1);
+    }
+  }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -91,6 +114,11 @@ function App() {
       ]
     : [];
 
+  const activeRisk = riskData.find(item => item.name === (hoverRisk || selectedRisk));
+  const totalRisk = riskData.reduce((sum, item) => sum + item.value, 0);
+  const riskPercent = (value: number) => totalRisk ? (value / totalRisk * 100).toFixed(1) : "0.0";
+  const toggleRisk = (name: string) => setSelectedRisk(previous => previous === name ? null : name);
+
   const modelData = models.map(model => ({
     name: model.Model,
     Accuracy: Number((model.Accuracy * 100).toFixed(2)),
@@ -101,7 +129,12 @@ function App() {
   return (
     <div className="app">
 
-      <aside className="sidebar">
+     
+      <aside
+        id="dashboard-sidebar"
+        className="sidebar"
+        hidden={!sidebarOpen}
+      >
 
         <div className="brand">
           <Activity size={28} />
@@ -114,7 +147,7 @@ function App() {
         <nav>
           <button
             className={page === "Overview" ? "nav active" : "nav"}
-            onClick={() => setPage("Overview")}
+            onClick={() => changePage("Overview")}
           >
             <LayoutDashboard size={19} />
             Overview
@@ -122,7 +155,7 @@ function App() {
 
           <button
             className={page === "Models" ? "nav active" : "nav"}
-            onClick={() => setPage("Models")}
+            onClick={() => changePage("Models")}
           >
             <BarChart3 size={19} />
             Model Performance
@@ -130,28 +163,28 @@ function App() {
 
           <button
             className={page === "Prediction" ? "nav active" : "nav"}
-            onClick={() => setPage("Prediction")}
+            onClick={() => changePage("Prediction")}
           >
             <Users size={19} />
             Customer Prediction
           </button>
           <button
             className={page === "Batch" ? "nav active" : "nav"}
-            onClick={() => setPage("Batch")}
+            onClick={() => changePage("Batch")}
           >
             <BarChart3 size={19} />
             Batch Prediction
           </button>
           <button
             className={page === "Analytics" ? "nav active" : "nav"}
-            onClick={() => setPage("Analytics")}
+            onClick={() => changePage("Analytics")}
           >
             <BarChart3 size={19} />
             Business Analytics
           </button>
           <button
             className={page === "Cloud" ? "nav active" : "nav"}
-            onClick={() => setPage("Cloud")}
+            onClick={() => changePage("Cloud")}
           >
             <Activity size={19} />
             Cloud Pipeline
@@ -169,7 +202,19 @@ function App() {
       <main className="main">
 
         <header className="header">
-          <div>
+                {!sidebarOpen && (
+        <button
+          className="sidebar-toggle"
+          onClick={() => setSidebarOpen(true)}
+          aria-controls="dashboard-sidebar"
+          aria-label="Open sidebar"
+          title="Open sidebar"
+        >
+          <Menu size={22} />
+        </button>
+      )}
+
+            <div className="header-title">
             <h1>
              {page === "Overview"
               ? "Customer Churn Overview"
@@ -187,25 +232,27 @@ function App() {
             <p>Telecom customer retention analytics</p>
           </div>
 
-          <button className="refresh" onClick={loadData}>
-            <RefreshCw size={17} />
-            Refresh
-          </button>
+         {page !== "Prediction" && (
+        <button className="refresh" onClick={refreshPage}>
+          <RefreshCw size={17} />
+          Refresh
+        </button>
+)}
         </header>
 
         {loading && <div className="panel">Loading analytics...</div>}
 
         {error && <div className="error">{error}</div>}
-        {page === "Prediction" && <Prediction />}
-        {page === "Batch" && <BatchPrediction />}     
-        {page === "Analytics" && <BusinessAnalytics />} 
-        {page === "Cloud" && <CloudPipeline />}
+        {page === "Prediction" && <Prediction key={refreshKey} />}
+        {page === "Batch" && <BatchPrediction key={refreshKey} />}     
+        {page === "Analytics" && <BusinessAnalytics key={refreshKey} />} 
+        {page === "Cloud" && <CloudPipeline key={refreshKey} />}
         {(page === "Overview" || page === "Models") &&!loading && !error && dashboard && (
           <>
             {page === "Overview" && (
               <>
-                <div className="kpi-grid">
-
+                
+                <div className="kpi-grid overview-kpis">
                   <div className="kpi">
                     <Users color="#2563eb" />
                     <span>Test Customers</span>
@@ -232,72 +279,90 @@ function App() {
 
                 </div>
 
-                <div className="chart-grid">
+                <div className="chart-grid risk-charts">
+                  <section className="panel risk-chart-card">
+                    <div className="risk-card-header">
+                      <h3>Customer Risk Distribution</h3>
+                      {selectedRisk && (
+                        <button className="subtle-button" onClick={() => {
+                          setSelectedRisk(null);
+                          setHoverRisk(null);
+                        }}>Show all</button>
+                      )}
+                    </div>
 
-                  <section className="panel">
-                    <h3>Customer Risk Distribution</h3>
-
-                    <ResponsiveContainer width="100%" height={300}>
-                      <PieChart>
-                        <Pie
-                          data={riskData}
-                          dataKey="value"
-                          nameKey="name"
-                          innerRadius={70}
-                          outerRadius={110}
-                          paddingAngle={4}
-                        >
-                          {riskData.map(item => (
-                            <Cell
-                              key={item.name}
-                              fill={item.color}
-                            />
-                          ))}
-                        </Pie>
-                        <Tooltip />
-                        <Legend />
-                      </PieChart>
-                    </ResponsiveContainer>
-
-                  </section>
-
-                  <section className="panel">
-                    <h3>Customer Risk Segments</h3>
-
-                    {riskData.map(item => (
-                      <div className="risk-row" key={item.name}>
-
-                        <div className="risk-label">
-                          <span>{item.name}</span>
-                          <strong>{item.value}</strong>
-                        </div>
-
-                        <div className="progress-track">
-                          <div
-                            style={{
-                              width: `${
-                                item.value / dashboard.total_customers * 100
-                              }%`,
-                              background: item.color
+                    <div className="risk-donut">
+                      <ResponsiveContainer width="100%" height={260}>
+                        <PieChart>
+                          <Pie
+                            data={riskData}
+                            dataKey="value"
+                            nameKey="name"
+                            innerRadius="66%"
+                            outerRadius="94%"
+                            paddingAngle={3}
+                            cornerRadius={7}
+                            stroke="none"
+                            onMouseEnter={(_, index) => setHoverRisk(riskData[index]?.name ?? null)}
+                            onMouseLeave={() => setHoverRisk(null)}
+                            onClick={(_, index) => {
+                              const item = riskData[index];
+                              if (item) toggleRisk(item.name);
                             }}
-                          />
-                        </div>
-
-                        <small>
-                          {(item.value / dashboard.total_customers * 100).toFixed(1)}%
-                        </small>
-
+                          >
+                            {riskData.map(item => (
+                              <Cell key={item.name} fill={item.color}
+                                opacity={!activeRisk || activeRisk.name === item.name ? 1 : 0.23}
+                                style={{ cursor: "pointer", transition: "opacity 180ms ease" }}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip />
+                        </PieChart>
+                      </ResponsiveContainer>
+                      <div className="donut-center">
+                        <strong style={{ color: activeRisk?.color }}>
+                          {activeRisk ? activeRisk.value.toLocaleString() : totalRisk.toLocaleString()}
+                        </strong>
+                        <span>{activeRisk ? activeRisk.name : "Test customers"}</span>
+                        {activeRisk && <small>{riskPercent(activeRisk.value)}% of total</small>}
                       </div>
-                    ))}
-
+                    </div>
+                    <p className="risk-hint">Select a risk segment to explore it.</p>
                   </section>
 
+                  <section className="panel risk-chart-card">
+                    <h3>Customer Risk Segments</h3>
+                    <div className="risk-segment-list">
+                      {riskData.map(item => (
+                        <button type="button"
+                          className={"risk-segment" + (activeRisk?.name === item.name ? " highlighted" : "")}
+                          key={item.name}
+                          aria-pressed={selectedRisk === item.name}
+                          onClick={() => toggleRisk(item.name)}
+                          onMouseEnter={() => setHoverRisk(item.name)}
+                          onMouseLeave={() => setHoverRisk(null)}
+                          onFocus={() => setHoverRisk(item.name)}
+                          onBlur={() => setHoverRisk(null)}
+                        >
+                          <div className="risk-label">
+                            <span><i style={{ background: item.color }} />{item.name}</span>
+                            <strong>{item.value.toLocaleString()}</strong>
+                          </div>
+                          <div className="progress-track">
+                            <div style={{ width: riskPercent(item.value) + "%", background: item.color }} />
+                          </div>
+                          <small>{riskPercent(item.value)}% of customers</small>
+                        </button>
+                      ))}
+                    </div>
+                  </section>
                 </div>
               </>
             )}
-
-            <section className="panel model-panel">
-
+            
+            {page === "Models" && (
+  <section className="panel model-panel">              
               <h3>Machine Learning Model Comparison</h3>
 
               <ResponsiveContainer width="100%" height={320}>
@@ -342,9 +407,10 @@ function App() {
               </div>
 
             </section>
-          </>
+          
         )}
-
+        </>
+      )}
       </main>
     </div>
   );
