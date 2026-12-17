@@ -1,3 +1,15 @@
 *.joblib
 .ipynb_checkpoints/
 __pycache__/
+
+.venv/
+.env
+
+
+.venv*/
+.env*
+!.env.example
+cloud/*.zip
+outputs/predictions/
+frontend/node_modules/
+frontend/dist/
