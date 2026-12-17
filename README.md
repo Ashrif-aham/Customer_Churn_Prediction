@@ -133,7 +133,12 @@ with authentication and appropriate request limits.
 - AWS integration: implemented
 - Public production deployment: pending
 
-## Contributors
+## Project Contributors and Responsibilities
 
-Academic group project with an extended end-to-end
-implementation of the prediction platform.
+| Contributor | Responsibilities |
+|---|---|
+| Nithianandan Yathursan | AWS Cloud Infrastructure, S3, Lambda, Cloud Pipeline Automation and System Integration |
+| Mufeedh Ahmed | Data Cleaning, Exploratory Data Analysis and Feature Engineering |
+| Ashrif Ahamed | Machine Learning Model Development, Training and Performance Evaluation |
+| Kugashanth | Frontend Development, Business Analytics and Data Visualization |
+
