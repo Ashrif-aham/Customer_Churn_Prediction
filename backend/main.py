@@ -191,7 +191,7 @@ def business_analytics():
         "support": segment_analysis("TechSupport")
     }
 
-CLOUD_BUCKET = "churniq-yathursan-20261217"
+CLOUD_BUCKET = "churniq-customer-analytics-20261217"
 CLOUD_REGION = "us-east-1"
 
 

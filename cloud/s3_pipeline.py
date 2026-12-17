@@ -9,7 +9,7 @@ import pandas as pd
 from src.predict import predict_churn
 
 
-BUCKET = "churniq-yathursan-20261217"
+BUCKET = "churniq-customer-analytics-20261217"
 REGION = "us-east-1"
 
 INPUT_KEY = "raw/customer_churn.csv"

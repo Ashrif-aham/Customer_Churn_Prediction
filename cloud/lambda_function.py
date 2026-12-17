@@ -11,7 +11,7 @@ from uuid import uuid4
 from portable_predict import predict_row
 
 
-BUCKET = "churniq-yathursan-20261217"
+BUCKET = "churniq-customer-analytics-20261217"
 MODEL_KEY = "models/portable_model.json"
 
 s3 = boto3.client("s3")
