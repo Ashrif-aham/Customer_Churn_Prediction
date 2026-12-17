@@ -137,7 +137,7 @@ with authentication and appropriate request limits.
 
 | Contributor | Responsibilities |
 |---|---|
-| Nithianandan Yathursan | AWS Cloud Infrastructure, S3, Lambda, Cloud Pipeline Automation and System Integration |
+| Yathursan | AWS Cloud Infrastructure, S3, Lambda, Cloud Pipeline Automation and System Integration |
 | Mufeedh Ahmed | Data Cleaning, Exploratory Data Analysis and Feature Engineering |
 | Ashrif Ahamed | Machine Learning Model Development, Training and Performance Evaluation |
 | Kugashanth | Frontend Development, Business Analytics and Data Visualization |
