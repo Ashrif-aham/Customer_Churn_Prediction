@@ -285,8 +285,9 @@ async def cloud_upload(file: UploadFile = File(...)):
                 f"Missing required features: {missing}"
             )
 
-        key = f"raw/dashboard-{uuid4().hex}.csv"
+        filename = (file.filename or "dataset.csv").replace("\\", "/").split("/")[-1]
 
+        key = f"raw/dashboard-{uuid4().hex}/{filename}"
         s3 = get_s3_client()
 
         s3.put_object(
