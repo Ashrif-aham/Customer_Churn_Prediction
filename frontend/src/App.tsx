@@ -309,7 +309,8 @@ function App() {
             <p>Telecom customer retention analytics</p>
           </div>
 
-        {page !== "Prediction" && page !== "Cloud" && ( 
+        
+        {(page === "Overview" || page === "Batch") &&  (
         <button className="refresh" onClick={refreshPage}>
           <RefreshCw size={17} />
           Refresh

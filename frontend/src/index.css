@@ -1118,3 +1118,90 @@ tbody tr:hover {
 @media (max-width: 700px) {
   .overview-source-actions { width: 100%; }
 }
+
+
+/* Grouped prediction form */
+.prediction-form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.prediction-form-header h3 { margin: 0; }
+.sample-customer-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid #bfdbfe;
+  border-radius: 11px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 13px;
+  font-weight: 600;
+}
+.sample-customer-button:hover:not(:disabled) {
+  background: #dbeafe;
+  border-color: #60a5fa;
+}
+.prediction-form { display: grid; gap: 18px; }
+.prediction-completion { margin-bottom: 23px; }
+.prediction-completion > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: #475569; margin-bottom: 8px; }
+.prediction-completion strong { color: #2563eb; }
+.prediction-completion progress { display: block; width: 100%; height: 7px; appearance: none; border: 0; border-radius: 10px; overflow: hidden; background: #e2e8f0; }
+.prediction-completion progress::-webkit-progress-bar { background: #e2e8f0; border-radius: 10px; }
+.prediction-completion progress::-webkit-progress-value { background: linear-gradient(90deg, #2563eb, #6366f1); border-radius: 10px; transition: width .25s; }
+.prediction-completion progress::-moz-progress-bar { background: #2563eb; border-radius: 10px; }
+.prediction-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #f8fafc;
+}
+.prediction-fieldset legend {
+  padding: 0 9px;
+  color: #1e40af;
+  font-size: 14px;
+  font-weight: 700;
+}
+.prediction-fieldset legend span { display: inline-flex; align-items: center; gap: 7px; }
+.prediction-form .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 15px; }
+.prediction-form .form-field { min-width: 0; }
+.prediction-form .form-field select,
+.prediction-form .form-field input { background: white; }
+.prediction-form .form-field select:disabled {
+  background: #e2e8f0;
+  color: #334155;
+  cursor: not-allowed;
+}
+.prediction-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.prediction-actions .predict-button, .prediction-actions .reset-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin: 0;
+}
+.prediction-summary { position: sticky; top: 24px; min-width: 0; }
+.prediction-empty { display: grid; justify-items: center; gap: 12px; padding: 28px 4px 18px; }
+.prediction-empty-icon { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 22px; background: #eff6ff; color: #2563eb; }
+.prediction-empty strong { color: #0f172a; font-size: 16px; }
+.prediction-empty p { color: #64748b; font-size: 14px; line-height: 1.6; margin: 0; max-width: 260px; }
+.prediction-gauge { display: grid; place-items: center; width: min(100%, 224px); aspect-ratio: 1; border-radius: 50%; margin: 24px auto 18px; background: conic-gradient(var(--risk) var(--score), #e2e8f0 0); padding: 16px; }
+.prediction-gauge-center { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 100%; background: white; border-radius: 50%; gap: 5px; }
+.prediction-gauge-center strong { font-size: clamp(24px, 3vw, 36px); color: #0f172a; letter-spacing: -1px; }
+.prediction-gauge-center span { font-size: 12px; color: #64748b; }
+.prediction-risk-pill { border-radius: 20px; padding: 4px 10px; color: #0f172a; background: color-mix(in srgb, var(--risk) 14%, white); border: 1px solid var(--risk); }
+.prediction-summary .result-detail { align-items: center; gap: 8px; text-align: left; }
+.prediction-summary .result-detail strong { text-align: right; }
+.prediction-summary .recommendation { text-align: left; }
+@media (max-width: 1100px) { .prediction-summary { position: static; } }
+@media (max-width: 700px) {
+  .prediction-form .form-grid { grid-template-columns: 1fr; }
+  .prediction-fieldset { padding: 12px; }
+}
