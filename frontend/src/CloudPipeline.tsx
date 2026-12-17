@@ -59,6 +59,12 @@ export default function CloudPipeline() {
   const completedRun = data?.runs.find(
     run => run.input_file === pendingKey
   );
+  useEffect(() => {
+  if (completedRun) {
+    setFile(null);
+    setMessage("");
+  }
+}, [completedRun]);
 
   // Automatically refresh after uploading a dataset
   useEffect(() => {
@@ -134,8 +140,7 @@ export default function CloudPipeline() {
     }
   }
 
-  const latest = completedRun || data?.latest_run;
-
+const latest = completedRun;
   return (
     <div className="batch-page">
 
@@ -183,9 +188,18 @@ export default function CloudPipeline() {
             accept=".csv"
             className="upload-input"
             disabled={uploading}
-            onChange={event =>
-              setFile(event.target.files?.[0] || null)
-            }
+            onChange={event => {
+            const selectedFile = event.target.files?.[0];
+
+            if (!selectedFile) return;
+
+            setFile(selectedFile);
+            setPendingKey("");
+            setMessage("");
+            setError("");
+
+            event.target.value = "";
+            }}
           />
 
         </label>
@@ -198,12 +212,7 @@ export default function CloudPipeline() {
           {uploading ? "Uploading..." : "Run Cloud Pipeline"}
         </button>
 
-        <button
-          className="reset-button"
-          onClick={() => void loadRuns()}
-        >
-          Refresh Results
-        </button>
+        
 
         {completedRun ? (
           <div className="recommendation">
@@ -223,10 +232,12 @@ export default function CloudPipeline() {
 
           <section className="panel">
 
-            <h3>Latest Available Pipeline Result</h3>
+           <h3>Current Dataset Prediction Results</h3>
 
             <p>Run ID: {latest.run_id}</p>
-
+            <p>
+            Dataset: <strong>{latest.input_file.split("/").pop()}</strong>
+            </p>
             <p>
               Execution environment:{" "}
               {latest.execution_environment || "Python + S3"}
@@ -296,6 +307,7 @@ export default function CloudPipeline() {
             <thead>
               <tr>
                 <th>Execution Time</th>
+                <th>Dataset Name</th>
                 <th>Environment</th>
                 <th>Customers</th>
                 <th>Status</th>
@@ -311,7 +323,7 @@ export default function CloudPipeline() {
                   <td>
                     {new Date(run.timestamp).toLocaleString()}
                   </td>
-
+                  <td>{run.input_file.split("/").pop()}</td>  
                   <td>{run.execution_environment || "Python + S3"}</td>
 
                   <td>{run.total_customers}</td>

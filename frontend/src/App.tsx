@@ -41,6 +41,21 @@ interface Dashboard {
   low_risk: number;
 }
 
+interface CloudRun {
+  run_id: string;
+  status: string;
+  timestamp: string;
+  input_file: string;
+  execution_environment?: string;
+  total_customers: number;
+  risk_distribution: Record<string, number>;
+}
+
+interface CloudRuns {
+  latest_run: CloudRun | null;
+  runs: CloudRun[];
+}
+
 interface ModelMetric {
   Model: string;
   Accuracy: number;
@@ -54,6 +69,11 @@ function App() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [models, setModels] = useState<ModelMetric[]>([]);
   const [page, setPage] = useState("Overview");
+  const [overviewSource, setOverviewSource] = useState<"baseline" | "cloud">("baseline");
+  const [cloudRun, setCloudRun] = useState<CloudRun | null>(null);
+  const [cloudLoading, setCloudLoading] = useState(false);
+  const [cloudError, setCloudError] = useState("");
+  const [cloudRefreshKey, setCloudRefreshKey] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
   const [selectedRisk, setSelectedRisk] = useState<string | null>(null);
   const [hoverRisk, setHoverRisk] = useState<string | null>(null);
@@ -69,7 +89,9 @@ function App() {
   function refreshPage() {
     setSelectedRisk(null);
     setHoverRisk(null);
-    if (page === "Overview" || page === "Models") {
+    if (page === "Overview" && overviewSource === "cloud") {
+      setCloudRefreshKey(key => key + 1);
+    } else if (page === "Overview" || page === "Models") {
       void loadData();
     } else {
       setRefreshKey(key => key + 1);
@@ -106,11 +128,66 @@ function App() {
     void loadData();
   }, []);
 
-  const riskData = dashboard
+  // Poll only while the live overview is active. No upload or Lambda invocation occurs here.
+  useEffect(() => {
+    if (page !== "Overview" || overviewSource !== "cloud") return;
+
+    const controller = new AbortController();
+    let inFlight = false;
+    setCloudLoading(true);
+    setCloudError("");
+    setCloudRun(null);
+
+    async function loadLatestRun() {
+      if (controller.signal.aborted || inFlight) return;
+      inFlight = true;
+      try {
+        const response = await fetch(`${API_URL}/api/cloud/runs`, {
+          signal: controller.signal
+        });
+        if (!response.ok) throw new Error("Unable to retrieve cloud results.");
+        const result: CloudRuns = await response.json();
+        if (controller.signal.aborted) return;
+        const latest = result.latest_run?.status === "SUCCESS"
+          ? result.latest_run
+          : result.runs.find(run => run.status === "SUCCESS") ?? null;
+        setCloudRun(latest);
+        setCloudError("");
+      } catch {
+        if (!controller.signal.aborted) {
+          setCloudError("Unable to refresh cloud results. Check the FastAPI AWS connection and try Refresh.");
+        }
+      } finally {
+        inFlight = false;
+        if (!controller.signal.aborted) setCloudLoading(false);
+      }
+    }
+
+    void loadLatestRun();
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void loadLatestRun();
+    }, 30000);
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, [page, overviewSource, cloudRefreshKey]);
+
+  const overviewData = overviewSource === "baseline" ? dashboard : cloudRun ? {
+    total_customers: cloudRun.total_customers,
+    actual_churn_rate: null,
+    high_risk: cloudRun.risk_distribution["High Risk"] ?? 0,
+    medium_risk: cloudRun.risk_distribution["Medium Risk"] ?? 0,
+    low_risk: cloudRun.risk_distribution["Low Risk"] ?? 0
+  } : null;
+
+  const needsBaseline = page === "Models" || (page === "Overview" && overviewSource === "baseline");
+
+  const riskData = overviewData
     ? [
-        { name: "Low Risk", value: dashboard.low_risk, color: "#10b981" },
-        { name: "Medium Risk", value: dashboard.medium_risk, color: "#f59e0b" },
-        { name: "High Risk", value: dashboard.high_risk, color: "#ef4444" }
+        { name: "Low Risk", value: overviewData.low_risk, color: "#10b981" },
+        { name: "Medium Risk", value: overviewData.medium_risk, color: "#f59e0b" },
+        { name: "High Risk", value: overviewData.high_risk, color: "#ef4444" }
       ]
     : [];
 
@@ -232,7 +309,7 @@ function App() {
             <p>Telecom customer retention analytics</p>
           </div>
 
-         {page !== "Prediction" && (
+        {page !== "Prediction" && page !== "Cloud" && ( 
         <button className="refresh" onClick={refreshPage}>
           <RefreshCw size={17} />
           Refresh
@@ -240,41 +317,83 @@ function App() {
 )}
         </header>
 
-        {loading && <div className="panel">Loading analytics...</div>}
-
-        {error && <div className="error">{error}</div>}
+        {page === "Overview" && (
+          <section className="panel overview-source">
+            <div className="overview-source-info" aria-live="polite">
+              <h3>{overviewSource === "baseline" ? "Baseline model evaluation" : "Latest completed cloud run"}</h3>
+              {overviewSource === "baseline" ? (
+                <p>Held-out test dataset used to evaluate the trained model.</p>
+              ) : cloudRun ? (
+                <>
+                  <p><strong>{cloudRun.input_file.split("/").pop()}</strong></p>
+                  <p>{cloudRun.execution_environment || "Python + S3"} · {new Date(cloudRun.timestamp).toLocaleString()}</p>
+                </>
+              ) : (
+                <p>Shows the latest successful prediction results stored in Amazon S3.</p>
+              )}
+            </div>
+            <div className="overview-source-actions">
+              <label htmlFor="overview-source">Dataset</label>
+              <select id="overview-source" value={overviewSource}
+                onChange={event => {
+                  setSelectedRisk(null);
+                  setHoverRisk(null);
+                  setOverviewSource(event.target.value as "baseline" | "cloud");
+                }}>
+                <option value="baseline">Baseline Test Dataset</option>
+                <option value="cloud">Latest Cloud Dataset</option>
+              </select>
+              {overviewSource === "cloud" && (
+                <small>Auto-refreshes every 30 seconds while visible.</small>
+              )}
+            </div>
+          </section>
+        )}
+        {needsBaseline && loading && <div className="panel">Loading analytics...</div>}
+        {needsBaseline && error && <div className="error">{error}</div>}
+        {page === "Overview" && overviewSource === "cloud" && (
+          <>
+            {cloudLoading && <div className="panel">Loading cloud prediction results...</div>}
+            {cloudError && <div className="error" role="alert">{cloudError}{cloudRun ? " Showing the last retrieved run." : ""}</div>}
+            {!cloudLoading && !cloudError && !cloudRun && (
+              <div className="panel">No successful cloud runs yet. Upload a dataset in Cloud Pipeline.</div>
+            )}
+          </>
+        )}
         {page === "Prediction" && <Prediction key={refreshKey} />}
         {page === "Batch" && <BatchPrediction key={refreshKey} />}     
         {page === "Analytics" && <BusinessAnalytics key={refreshKey} />} 
         {page === "Cloud" && <CloudPipeline key={refreshKey} />}
-        {(page === "Overview" || page === "Models") &&!loading && !error && dashboard && (
+        {(page === "Overview" || page === "Models") && (
           <>
-            {page === "Overview" && (
+            {page === "Overview" && overviewData && (overviewSource === "cloud" || (!loading && !error)) && (
               <>
                 
-                <div className="kpi-grid overview-kpis">
+                <div className={"kpi-grid overview-kpis" + (overviewSource === "cloud" ? " cloud-overview-kpis" : "")}>
                   <div className="kpi">
                     <Users color="#2563eb" />
-                    <span>Test Customers</span>
-                    <h2>{dashboard.total_customers.toLocaleString()}</h2>
+                    <span>{overviewSource === "cloud" ? "Processed Customers" : "Test Customers"}</span>
+                    <h2>{overviewData.total_customers.toLocaleString()}</h2>
                   </div>
 
                   <div className="kpi">
                     <Activity color="#8b5cf6" />
-                    <span>Actual Churn Rate</span>
-                    <h2>{dashboard.actual_churn_rate}%</h2>
+                    <span>{overviewSource === "cloud" ? "Medium-Risk Customers" : "Actual Churn Rate"}</span>
+                    <h2>{overviewSource === "cloud"
+                      ? overviewData.medium_risk.toLocaleString()
+                      : `${overviewData.actual_churn_rate}%`}</h2>
                   </div>
 
                   <div className="kpi">
                     <AlertTriangle color="#ef4444" />
                     <span>High-Risk Customers</span>
-                    <h2>{dashboard.high_risk}</h2>
+                    <h2>{overviewData.high_risk.toLocaleString()}</h2>
                   </div>
 
                   <div className="kpi">
                     <ShieldCheck color="#10b981" />
                     <span>Low-Risk Customers</span>
-                    <h2>{dashboard.low_risk}</h2>
+                    <h2>{overviewData.low_risk.toLocaleString()}</h2>
                   </div>
 
                 </div>
@@ -324,7 +443,7 @@ function App() {
                         <strong style={{ color: activeRisk?.color }}>
                           {activeRisk ? activeRisk.value.toLocaleString() : totalRisk.toLocaleString()}
                         </strong>
-                        <span>{activeRisk ? activeRisk.name : "Test customers"}</span>
+                        <span>{activeRisk ? activeRisk.name : overviewSource === "cloud" ? "Processed customers" : "Test customers"}</span>
                         {activeRisk && <small>{riskPercent(activeRisk.value)}% of total</small>}
                       </div>
                     </div>
@@ -361,7 +480,7 @@ function App() {
               </>
             )}
             
-            {page === "Models" && (
+            {page === "Models" && !loading && !error && (
   <section className="panel model-panel">              
               <h3>Machine Learning Model Comparison</h3>
 

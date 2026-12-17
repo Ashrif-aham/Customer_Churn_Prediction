@@ -1065,3 +1065,56 @@ tbody tr:hover {
     transform: none;
   }
 }
+
+/* Dynamic overview dataset selector */
+.overview-source {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-bottom: 24px;
+  padding: 20px 24px;
+}
+.overview-source-info {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.overview-source-info h3 { margin: 0 0 8px; }
+.overview-source-info p {
+  margin: 4px 0;
+  color: #475569;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.overview-source-actions {
+  display: grid;
+  gap: 6px;
+  min-width: min(100%, 260px);
+}
+.overview-source-actions label { font-size: 12px; font-weight: 600; color: #475569; }
+.overview-source-actions select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid #bfdbfe;
+  border-radius: 11px;
+  background: #eff6ff;
+  color: #1e40af;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.overview-source-actions small { color: #64748b; font-size: 11px; }
+.cloud-overview-kpis .kpi:nth-child(2) {
+  --accent: #f59e0b;
+  --tint: #fffbeb;
+}
+.overview-source-actions select:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+@media (max-width: 700px) {
+  .overview-source-actions { width: 100%; }
+}
